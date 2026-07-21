@@ -1,0 +1,127 @@
+CREATE DATABASE PTSPVADS
+CREATE TABLE products (
+    product_id SERIAL PRIMARY KEY,
+    product_name VARCHAR(100) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    price NUMERIC(15, 2) NOT NULL
+);
+
+CREATE TABLE order_items (
+    order_item_id SERIAL PRIMARY KEY,
+    product_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,
+
+    FOREIGN KEY (product_id)
+        REFERENCES products(product_id)
+);
+
+INSERT INTO products (product_name, category, price)
+VALUES
+    ('Laptop Dell', 'Điện tử', 20000000),
+    ('iPhone 15', 'Điện tử', 25000000),
+    ('Tivi Samsung', 'Điện tử', 15000000),
+    ('Bàn học gỗ', 'Nội thất', 3000000),
+    ('Ghế xoay', 'Nội thất', 2000000),
+    ('Tủ quần áo', 'Nội thất', 8000000),
+    ('Máy lọc nước', 'Gia dụng', 6000000);
+
+INSERT INTO order_items (product_id, quantity)
+VALUES
+    (1, 3),
+    (1, 1),
+    (2, 2),
+    (3, 2),
+    (4, 4),
+    (5, 5),
+    (6, 2);
+
+SELECT
+    p.product_name,
+    SUM(p.price * oi.quantity) AS total_sales
+FROM products AS p
+INNER JOIN order_items AS oi
+    ON p.product_id = oi.product_id
+GROUP BY
+    p.product_id,
+    p.product_name
+ORDER BY total_sales DESC;
+
+SELECT
+    product_sales.category,
+    AVG(product_sales.total_sales) AS average_sales
+FROM (
+    SELECT
+        p.product_id,
+        p.category,
+        COALESCE(SUM(p.price * oi.quantity), 0) AS total_sales
+    FROM products AS p
+    LEFT JOIN order_items AS oi
+        ON p.product_id = oi.product_id
+    GROUP BY
+        p.product_id,
+        p.category
+) AS product_sales
+GROUP BY product_sales.category
+ORDER BY average_sales DESC;
+
+SELECT
+    product_sales.category,
+    AVG(product_sales.total_sales) AS average_sales
+FROM (
+    SELECT
+        p.product_id,
+        p.category,
+        COALESCE(SUM(p.price * oi.quantity), 0) AS total_sales
+    FROM products AS p
+    LEFT JOIN order_items AS oi
+        ON p.product_id = oi.product_id
+    GROUP BY
+        p.product_id,
+        p.category
+) AS product_sales
+GROUP BY product_sales.category
+HAVING AVG(product_sales.total_sales) > 20000000
+ORDER BY average_sales DESC;
+
+SELECT
+    product_sales.product_name,
+    product_sales.total_sales
+FROM (
+    SELECT
+        p.product_id,
+        p.product_name,
+        COALESCE(SUM(p.price * oi.quantity), 0) AS total_sales
+    FROM products AS p
+    LEFT JOIN order_items AS oi
+        ON p.product_id = oi.product_id
+    GROUP BY
+        p.product_id,
+        p.product_name
+) AS product_sales
+WHERE product_sales.total_sales > (
+    SELECT AVG(all_products.total_sales)
+    FROM (
+        SELECT
+            p2.product_id,
+            COALESCE(SUM(p2.price * oi2.quantity), 0) AS total_sales
+        FROM products AS p2
+        LEFT JOIN order_items AS oi2
+            ON p2.product_id = oi2.product_id
+        GROUP BY p2.product_id
+    ) AS all_products
+)
+ORDER BY product_sales.total_sales DESC;
+
+SELECT
+    p.product_id,
+    p.product_name,
+    p.category,
+    COALESCE(SUM(oi.quantity), 0) AS total_quantity_sold
+FROM products AS p
+LEFT JOIN order_items AS oi
+    ON p.product_id = oi.product_id
+GROUP BY
+    p.product_id,
+    p.product_name,
+    p.category
+ORDER BY p.product_id;
